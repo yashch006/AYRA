@@ -22,11 +22,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
+      - name: Unzip Project & Build Debug APK
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABSAPI }}
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: |
+          if [ -f "Ayra-AI-complete-bundle (1).zip" ]; then
+            echo "Unzipping Ayra-AI-complete-bundle (1).zip..."
+            unzip -o "Ayra-AI-complete-bundle (1).zip" -d project_src
+            cd project_src
+          fi
+
           GRADLEW_PATH=$(find . -name "gradlew" -type f | head -n 1)
           if [ -n "$GRADLEW_PATH" ]; then
             echo "Found gradlew at: $GRADLEW_PATH"
@@ -35,14 +41,14 @@ jobs:
             chmod +x gradlew
             ./gradlew assembleDebug
           else
-            echo "gradlew not found! Checking for build.gradle..."
+            echo "gradlew not found! Checking for settings.gradle..."
             BUILD_GRADLE=$(find . -name "settings.gradle*" -type f | head -n 1)
             if [ -n "$BUILD_GRADLE" ]; then
               PROJECT_DIR=$(dirname "$BUILD_GRADLE")
               cd "$PROJECT_DIR"
               gradle assembleDebug
             else
-              echo "Error: Neither gradlew nor settings.gradle found in repository."
+              echo "Error: Neither gradlew nor settings.gradle found inside the zip."
               ls -laR
               exit 1
             fi
