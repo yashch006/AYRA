@@ -1,4 +1,4 @@
-name: Build Ayra APK
+name: Build Ayra Web App
 
 on:
   push:
@@ -13,49 +13,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          node-version: '20'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Unzip Project & Build Debug APK
+      - name: Unzip Project & Build
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABSAPI }}
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: |
           if [ -f "Ayra-AI-complete-bundle (1).zip" ]; then
-            echo "Unzipping Ayra-AI-complete-bundle (1).zip..."
             unzip -o "Ayra-AI-complete-bundle (1).zip" -d project_src
             cd project_src
           fi
 
-          GRADLEW_PATH=$(find . -name "gradlew" -type f | head -n 1)
-          if [ -n "$GRADLEW_PATH" ]; then
-            echo "Found gradlew at: $GRADLEW_PATH"
-            PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          PKG_PATH=$(find . -name "package.json" -not -path "*/node_modules/*" -type f | head -n 1)
+          if [ -n "$PKG_PATH" ]; then
+            PROJECT_DIR=$(dirname "$PKG_PATH")
+            echo "Found package.json in: $PROJECT_DIR"
             cd "$PROJECT_DIR"
-            chmod +x gradlew
-            ./gradlew assembleDebug
+            npm install
+            npm run build
           else
-            echo "gradlew not found! Checking for settings.gradle..."
-            BUILD_GRADLE=$(find . -name "settings.gradle*" -type f | head -n 1)
-            if [ -n "$BUILD_GRADLE" ]; then
-              PROJECT_DIR=$(dirname "$BUILD_GRADLE")
-              cd "$PROJECT_DIR"
-              gradle assembleDebug
-            else
-              echo "Error: Neither gradlew nor settings.gradle found inside the zip."
-              ls -laR
-              exit 1
-            fi
+            echo "package.json not found! Listing files:"
+            find . -maxdepth 4
+            exit 1
           fi
-
-      - name: Upload Ayra APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ayra-debug-apk
-          path: "**/build/outputs/apk/debug/*.apk"
